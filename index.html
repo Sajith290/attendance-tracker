@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RollCall — Attendance Tracker</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f6e56'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+  />
+  <meta
+    name="description"
+    content="Clean, fast attendance tracker with daily roll call, monthly overview matrix, roster management, local persistence, and CSV export."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Attendance Tracker</h1>
+          <p class="brand-subtitle" id="headerSubtitle">Daily roll call &amp; monthly overview</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <nav class="view-switcher" aria-label="View mode">
+          <button type="button" class="view-tab is-active" id="tabDaily" data-view="daily" aria-pressed="true">
+            Daily
+          </button>
+          <button type="button" class="view-tab" id="tabMonthly" data-view="monthly" aria-pressed="false">
+            Monthly
+          </button>
+        </nav>
+
+        <button type="button" class="btn btn-secondary" id="exportCsvBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Export CSV</span>
+        </button>
+
+        <button type="button" class="btn btn-primary" id="addPersonBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          <span>Add Person</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Live Summary Strip -->
+      <section class="summary-strip" aria-label="Attendance summary">
+        <article class="stat-item stat-rate">
+          <div class="stat-top">
+            <span class="stat-label" id="rateLabel">Attendance Rate</span>
+            <span class="stat-value" id="statRate">—</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="rateProgress"></div>
+          </div>
+        </article>
+        <article class="stat-item">
+          <span class="stat-label">Present</span>
+          <span class="stat-value text-present" id="statPresent">0</span>
+        </article>
+        <article class="stat-item">
+          <span class="stat-label">Late</span>
+          <span class="stat-value text-late" id="statLate">0</span>
+        </article>
+        <article class="stat-item">
+          <span class="stat-label">Absent</span>
+          <span class="stat-value text-absent" id="statAbsent">0</span>
+        </article>
+        <article class="stat-item">
+          <span class="stat-label">Excused</span>
+          <span class="stat-value text-excused" id="statExcused">0</span>
+        </article>
+        <article class="stat-item">
+          <span class="stat-label">Unmarked</span>
+          <span class="stat-value text-muted" id="statUnmarked">0</span>
+        </article>
+      </section>
+
+      <!-- DAILY VIEW -->
+      <section class="panel" id="dailyView" aria-label="Daily roll call">
+        <div class="toolbar">
+          <div class="date-controls">
+            <button type="button" class="icon-btn" id="prevDayBtn" aria-label="Previous day" title="Previous day">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+            </button>
+            <input type="date" id="datePicker" class="date-input" aria-label="Select attendance date" />
+            <button type="button" class="icon-btn" id="nextDayBtn" aria-label="Next day" title="Next day">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="todayBtn">Today</button>
+          </div>
+
+          <div class="toolbar-right">
+            <select id="groupFilter" class="select-input" aria-label="Filter by group">
+              <option value="all">All Groups</option>
+            </select>
+            <div class="search-wrap">
+              <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input type="search" id="searchInput" class="search-input" placeholder="Search name or ID..." aria-label="Search roster" />
+            </div>
+          </div>
+        </div>
+
+        <div class="subbar">
+          <div class="filter-pills" role="tablist" aria-label="Filter by status">
+            <button type="button" class="pill is-active" data-status-filter="all" id="filterAll">All</button>
+            <button type="button" class="pill" data-status-filter="unmarked" id="filterUnmarked">Unmarked</button>
+            <button type="button" class="pill" data-status-filter="present" id="filterPresent">Present</button>
+            <button type="button" class="pill" data-status-filter="late" id="filterLate">Late</button>
+            <button type="button" class="pill" data-status-filter="absent" id="filterAbsent">Absent</button>
+            <button type="button" class="pill" data-status-filter="excused" id="filterExcused">Excused</button>
+          </div>
+
+          <div class="bulk-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="markAllPresentBtn">Mark all present</button>
+            <button type="button" class="btn btn-ghost btn-sm text-absent" id="clearDayBtn">Clear day</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="roster-table">
+            <thead>
+              <tr>
+                <th class="col-person">Person</th>
+                <th class="col-group">Group</th>
+                <th class="col-status">Status</th>
+                <th class="col-note">Note</th>
+                <th class="col-rate">Overall</th>
+                <th class="col-actions"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="rosterBody"></tbody>
+          </table>
+        </div>
+
+        <div class="empty-state hidden" id="emptyState">
+          <p class="empty-title">No matching records</p>
+          <p class="empty-desc">Try clearing your filters or add a new person to the roster.</p>
+        </div>
+      </section>
+
+      <!-- MONTHLY MATRIX VIEW -->
+      <section class="panel hidden" id="monthlyView" aria-label="Monthly attendance matrix">
+        <div class="toolbar">
+          <div class="date-controls">
+            <button type="button" class="icon-btn" id="prevMonthBtn" aria-label="Previous month" title="Previous month">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+            </button>
+            <span class="month-label" id="monthLabel">December 2026</span>
+            <button type="button" class="icon-btn" id="nextMonthBtn" aria-label="Next month" title="Next month">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="currentMonthBtn">This Month</button>
+          </div>
+
+          <div class="legend" aria-label="Status legend">
+            <span class="legend-item"><i class="dot dot-present"></i>P Present</span>
+            <span class="legend-item"><i class="dot dot-late"></i>L Late</span>
+            <span class="legend-item"><i class="dot dot-absent"></i>A Absent</span>
+            <span class="legend-item"><i class="dot dot-excused"></i>E Excused</span>
+            <span class="legend-hint">Click any cell to cycle</span>
+          </div>
+        </div>
+
+        <div class="table-wrap matrix-wrap">
+          <table class="matrix-table" id="matrixTable">
+            <thead id="matrixHead"></thead>
+            <tbody id="matrixBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>Saved automatically in your browser.</span>
+      <button type="button" class="link-btn" id="resetDataBtn">Reset sample data</button>
+    </footer>
+  </div>
+
+  <!-- Add / Edit Person Modal -->
+  <div class="modal-backdrop hidden" id="personModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add Person</h2>
+        <button type="button" class="icon-btn" id="closeModalBtn" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+
+      <form id="personForm" class="modal-form">
+        <input type="hidden" id="editPersonId" />
+        <div class="field">
+          <label for="personName">Full name</label>
+          <input type="text" id="personName" required maxlength="60" placeholder="e.g. Aarav Mehta" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="personCode">ID / Roll No.</label>
+            <input type="text" id="personCode" required maxlength="20" placeholder="e.g. ST-109" />
+          </div>
+          <div class="field">
+            <label for="personGroup">Group / Class</label>
+            <input type="text" id="personGroup" list="groupOptions" maxlength="30" placeholder="e.g. CS-101" />
+            <datalist id="groupOptions"></datalist>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="cancelModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="savePersonBtn">Save Person</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
